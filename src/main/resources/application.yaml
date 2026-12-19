@@ -6,3 +6,13 @@ quiz:
   word-write-filename: "./src/main/resources/questions.txt"
   # расписание показов (FSRS): читается и пишется по этому пути, относительно cwd
   progress-filename: "./src/main/resources/progress.txt"
+
+spring:
+  config:
+    # токен и чат владельца для Telegram-бота лежат вне git: TELEGRAM_BOT_TOKEN=..., TELEGRAM_OWNER_CHAT=...
+    import: "optional:file:./telegram/.env[.properties]"
+
+telegram:
+  api-url: https://api.telegram.org
+  bot-token: ${TELEGRAM_BOT_TOKEN:}
+  owner-chat: ${TELEGRAM_OWNER_CHAT:0}

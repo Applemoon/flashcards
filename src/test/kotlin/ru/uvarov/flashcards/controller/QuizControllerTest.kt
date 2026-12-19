@@ -87,8 +87,8 @@ class QuizControllerTest {
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.word").value("утром"))
             .andExpect(jsonPath("$.retry").value(true))
-            .andExpect(jsonPath("$.answersList[0].word").value("ујутру"))
-            .andExpect(jsonPath("$.answersList[0].translate").value("утром"))
+            .andExpect(jsonPath("$.answersList[0].srb").value("ујутру"))
+            .andExpect(jsonPath("$.answersList[0].ru").value("утром"))
             .andExpect(jsonPath("$.answersList[0].correct").value(true))
     }
 

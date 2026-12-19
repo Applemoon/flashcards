@@ -81,8 +81,8 @@ class QuizServiceTest {
         repeat(RUNS) {
             val question = service.getQuestion()
             val correct = question.answersList.single { it.correct }
-            assertEquals(question.word, correct.translate)
-            assertEquals(dict[question.word], correct.word)
+            assertEquals(question.word, correct.ru)
+            assertEquals(dict[question.word], correct.srb)
         }
     }
 
@@ -99,7 +99,7 @@ class QuizServiceTest {
             val question = service.getQuestion()
             val correct = question.answersList.single { it.correct }
             assertTrue(
-                question.answersList.all { isSentence(it.word) == isSentence(correct.word) },
+                question.answersList.all { isSentence(it.srb) == isSentence(correct.srb) },
                 "Все варианты должны быть одного типа с правильным, но получили: ${question.answersList}",
             )
         }
@@ -118,7 +118,7 @@ class QuizServiceTest {
             val question = service.getQuestion()
             val correctCat = categories.getValue(question.word)
             assertTrue(
-                question.answersList.all { categories.getValue(it.translate) == correctCat },
+                question.answersList.all { categories.getValue(it.ru) == correctCat },
                 "Все варианты должны быть из категории '$correctCat', но получили: ${question.answersList}",
             )
         }
@@ -140,9 +140,9 @@ class QuizServiceTest {
         repeat(RUNS) {
             val question = service.getQuestion()
             val correct = question.answersList.single { it.correct }
-            if (correct.word.startsWith("u")) {
+            if (correct.srb.startsWith("u")) {
                 assertTrue(
-                    question.answersList.all { it.word.startsWith("u") },
+                    question.answersList.all { it.srb.startsWith("u") },
                     "При верном на 'u' все варианты должны начинаться на 'u', получили: ${question.answersList}",
                 )
             }

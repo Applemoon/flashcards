@@ -13,7 +13,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Сборка и запуск идут через Gradle Wrapper:
 
 ```bash
-./gradlew bootRun          # запустить приложение (откроет http://localhost:8080 в браузере)
+./gradlew bootRun          # запустить приложение на http://localhost:8080 (браузер не открывается)
 ./gradlew build            # сборка с тестами
 ./gradlew test             # только тесты
 ./gradlew test --tests "ru.uvarov.flashcards.service.QuizServiceTest"   # одиночный класс
@@ -21,7 +21,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Toolchain в `build.gradle.kts` запрашивает JDK 21 — Gradle ищет его в системе. Если локально нет — нужно установить (например `brew install openjdk@21`) либо добавить `org.gradle.toolchains.foojay-resolver-convention` в `settings.gradle.kts` для авто-скачивания.
 
-`main`-функция в `FlashcardsApplication.kt` после старта Spring'а вызывает `open http://localhost:8080` — приложение само поднимает страницу в браузере; это поведение macOS-специфичное (`ProcessBuilder("open", ...)`).
+Автозапуск: launchd-агент `flashcards` (`~/Library/LaunchAgents/flashcards.plist`) запускает `run.sh` — он собирает jar (`bootJar`), копирует его в `build/flashcards-run.jar` и делает `exec java -jar` с этой копии, cwd — корень репо, иначе относительные пути из `application.yaml` не сойдутся. Работает копия, потому что перезапись работающего jar ломает подгрузку классов и роняет процесс. Лог — `~/Library/Logs/flashcards.log`. Код поменялся → `launchctl kickstart -k gui/$(id -u)/flashcards`: перезапуск пересоберёт jar. Порт 8080 один: ручной `bootRun` и агент вместе не живут.
 
 ## Архитектура
 
@@ -44,6 +44,8 @@ Toolchain в `build.gradle.kts` запрашивает JDK 21 — Gradle ище�
 - `PUT /word?oldRu=...&newRu=...&newSrb=...` — обновляет пару. `FileService.updateWord` валидирует blank/«=»/«#»/коллизию ключей, заменяет совпадающую строку в `fileContent` на `newRu=newSrb` (нормализует пробелы вокруг `=`), перезаписывает файл.
 - `POST /word?newRu=...&newSrb=...` — добавляет пару. `FileService.addWord` валидирует через тот же `validateNewPair` + проверку дубликата, аппендит `newRu=newSrb` в конец `fileContent`, перезаписывает файл. Фронтенд (`words.html`, ghost-row сверху списка) на успех динамически вставляет ряд в конец `.words-list` и инкрементит счётчик, без перезагрузки.
 - `POST /answer?word=<ru>&correct=<bool>&recall=<bool>` — фиксирует ответ на квиз или оценку карточки (`recall=true`: перевод вспомнен без вариантов, по умолчанию `false`). `QuizService.recordAnswer` ставит слово с ошибкой в очередь повторов, передаёт ответ в `FileService.recordAnswer` (вес ±1 в `questions.txt`) и в расписание показов (`ProgressService.record`). Исключение — верный ответ на вопрос-повтор: ни вес, ни расписание не трогаются, иначе ошибка снова стирается. Дёргает `quiz.html` один раз на вопрос (первый клик в квизе, оценка карточки).
+
+**Telegram-бот (`TelegramBot` + `TelegramClient`):** квиз с вариантами в Telegram живёт в том же процессе, что и веб, и ходит в `QuizService` напрямую. Long poll `getUpdates` идёт в daemon-потоке, который стартует по `ApplicationReadyEvent`. Любое сообщение владельца (и `/start`) — следующая карточка, кнопки — варианты и «Не помню»; ответ пишется как первый клик квиза (`recall=false`), повторный тап отвечает «Уже отвечено». Открытые карточки живут в памяти, поэтому рестарт приложения делает кнопки прошлых карточек мёртвыми: номера карточек стартуют со времени запуска (кнопка старого процесса не совпадёт с номером нового и не засчитается на чужое слово), а тап по такой кнопке убирает её клавиатуру и сразу выдаёт новую карточку. Обслуживается только `telegram.owner-chat`. Токен и чат владельца — в `telegram/.env` (вне git, строки `TELEGRAM_BOT_TOKEN=…` и `TELEGRAM_OWNER_CHAT=…`), `application.yaml` подтягивает файл через `spring.config.import`; без токена или чата бот не стартует. Токен сидит в URL запроса, поэтому `TelegramClient` вырезает его из текста любой ошибки до лога. Повторов запросов нет: отправка без ответа могла дойти, и второй вызов её задвоил бы. `FlashcardsApplicationTests` перекрывает токен пустым, иначе тест при настоящем `.env` опрашивал бы живой Telegram. Два процесса с одним токеном не живут: Telegram отвечает 409.
 
 **Тема и звук (`static/prefs.js`):** подключается в `<head>` обеих страниц без `defer` и до отрисовки ставит на `<html>` `data-theme` (`dark` по умолчанию / `light`), `data-sound` (`on`/`off`) и `data-gate` (`off`/`on`, «Сначала вспомнить») из `localStorage`. Переключатели — иконки в шапке (звук только на квизе). Палитра — gruvbox (значения из `morhetz/gruvbox`, `colors/gruvbox.vim`), CSS-переменные в `:root` (тёмная) и `:root[data-theme="light"]`. В светлой теме нейтрали (фон, карточки, рамки) — холодные серые: кремовые light0..light4 владельцу не нравятся; акценты — faded-цвета gruvbox.
 

@@ -3,8 +3,8 @@ package ru.uvarov.flashcards.model
 import java.util.Objects
 
 data class Answer(
-    val word: String,
-    val translate: String,
+    val srb: String,
+    val ru: String,
     val correct: Boolean,
 ) {
     // equals/hashCode игнорируют correct: дедупликация в QuizService.fill
@@ -12,8 +12,8 @@ data class Answer(
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is Answer) return false
-        return word == other.word && translate == other.translate
+        return srb == other.srb && ru == other.ru
     }
 
-    override fun hashCode(): Int = Objects.hash(word, translate)
+    override fun hashCode(): Int = Objects.hash(srb, ru)
 }

@@ -95,7 +95,7 @@
             q.answersList.forEach(function(answer, i) {
                 const btn = el('button', 'answer-btn');
                 btn.type = 'button';
-                btn.append(el('span', 'answer-key', i + 1), el('span', 'answer-text', answer.word));
+                btn.append(el('span', 'answer-key', i + 1), el('span', 'answer-text', answer.srb));
                 btn.onclick = function() { btnClick(btn, answer); };
                 answers.appendChild(btn);
             });
@@ -175,7 +175,7 @@
         // Верный ответ кириллицей и латиницей; markDiacritics подсвечивает в латинице č ć š ž đ.
         function revealAnswer(q, markDiacritics) {
             const box = el('div', 'reveal');
-            const answer = q.answersList.find(function(a) { return a.correct; }).word;
+            const answer = q.answersList.find(function(a) { return a.correct; }).srb;
             box.append(el('div', 'reveal-answer', answer));
             if (q.answerLatin === answer) return box;
             const latin = el('div', 'reveal-latin');
@@ -318,7 +318,7 @@
                 btn.classList.add('answer-wrong');
                 const hint = document.createElement('span');
                 hint.className = 'answer-hint';
-                hint.textContent = answer.translate;
+                hint.textContent = answer.ru;
                 btn.appendChild(hint);
                 btn.disabled = true;
             }
